@@ -58,7 +58,10 @@ final class ProfileUITests: XCTestCase {
         reveal(gold)
         XCTAssertTrue(gold.exists)
         XCTAssertFalse(gold.isEnabled, "a pending milestone is not tappable (UX-04)")
-        XCTAssertTrue(app.staticTexts["PAPEL NA FAMÍLIA"].exists || { reveal(app.staticTexts["PAPEL NA FAMÍLIA"]); return app.staticTexts["PAPEL NA FAMÍLIA"].exists }())
+        let roleSection = app.staticTexts["profile.role.section"]
+        reveal(roleSection)
+        XCTAssertTrue(roleSection.exists)
+        XCTAssertEqual(roleSection.label, "Papel na família")
 
         let silver = app.buttons["profile.badge.silver"]
         reveal(silver)
@@ -94,11 +97,19 @@ final class ProfileUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["A etiqueta pode ter até 20 caracteres (sem contar espaços)."].exists)
         replaceText(in: app.textFields["profile.edit.name"], with: "Maria S.")
 
+        // MOD-009 discard is a confirmation dialog. On iOS 26 iPhone it shows no "Continuar editando" button:
+        // tapping outside is the cancel action. Where the button is rendered (e.g. iPad), tap it instead.
         app.buttons["profile.edit.close"].tap()
-        let alert = app.alerts["Descartar alterações?"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 3))
-        alert.buttons["Continuar editando"].firstMatch.tap()
-        XCTAssertFalse(alert.exists)
+        let discardTitle = app.staticTexts["Descartar alterações?"]
+        XCTAssertTrue(discardTitle.waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["profile.edit.discard_confirm"].firstMatch.exists)
+        let keepEditing = app.buttons["profile.edit.discard_cancel"].firstMatch
+        if keepEditing.exists && keepEditing.isHittable {
+            keepEditing.tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        }
+        wait(for: [expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: discardTitle)], timeout: 3)
 
         XCTAssertTrue(app.buttons["profile.edit.save"].isEnabled)
         app.buttons["profile.edit.save"].tap()
@@ -133,7 +144,8 @@ final class ProfileUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["profile.identity.subtitle"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["profile.identity.subtitle"].label, "Kids · Família Silva")
-        XCTAssertFalse(app.staticTexts["PAPEL NA FAMÍLIA"].exists)
+        XCTAssertFalse(app.staticTexts["profile.role.section"].exists)
+        XCTAssertFalse(app.staticTexts["Papel na família"].exists)
 
         openEditor()
         XCTAssertTrue(app.staticTexts["Seu apelido"].exists)

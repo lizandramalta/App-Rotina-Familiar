@@ -1,31 +1,57 @@
 import SwiftUI
 
-/// TEL-054 — Detalhe do marco (Figma 567:37 iPhone, 568:228 Kids, 568:492 iPad).
+/// TEL-054 — Detalhe do marco, high fidelity (Figma 907:16264 standard variant: 907:16562 adult,
+/// 907:16659 skeleton, 907:17197 Kids).
 struct BadgeDetailView: View {
     @State private var viewModel: BadgeDetailViewModel
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.dismiss) private var dismiss
 
     init(viewModel: BadgeDetailViewModel) {
         _viewModel = State(initialValue: viewModel)
     }
 
+    private var isKid: Bool { viewModel.isKid }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: AppSpacing.lg) {
+                Button { dismiss() } label: {
+                    ProfileBackButtonLabel(size: isKid ? 56 : 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("family.tasks.back")
+                .accessibilityIdentifier("profile.badge_detail.back")
+
                 header
+
                 switch viewModel.state {
-                case .loading: skeleton
-                case .error: errorCard
-                case .loaded: missionList
+                case .loading:
+                    sectionTitle
+                    skeleton
+                case .error:
+                    ProfileErrorCard(
+                        messageKey: "profile.badge_detail.error",
+                        messageIdentifier: "profile.badge_detail.error",
+                        retryIdentifier: "profile.badge_detail.retry",
+                        minimumTarget: isKid ? 56 : 44
+                    ) {
+                        Task { await viewModel.load() }
+                    }
+                case .loaded:
+                    sectionTitle
+                    missionList
                 }
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .padding(.horizontal, AppSpacing.xxl)
+            .padding(.top, AppSpacing.sm)
+            .padding(.bottom, AppSpacing.xxxl)
             .frame(maxWidth: horizontalSizeClass == .regular ? 600 : .infinity)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
-        .navigationBarTitleDisplayMode(.inline)
+        .background(Color.App.Background.app.ignoresSafeArea())
+        .navigationTitle("")
+        .toolbar(.hidden, for: .navigationBar)
         .task { await viewModel.load() }
         .navigationDestination(item: $viewModel.selectedMission) { mission in
             missionPlaceholder(mission)
@@ -33,125 +59,109 @@ struct BadgeDetailView: View {
         }
     }
 
+    /// Medal and title straight on the app background — no card (907:16577 / 907:17203).
     private var header: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "medal.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(viewModel.tier.badgeTint)
-                .frame(width: 56, height: 56)
-                .accessibilityHidden(true)
-            Text(viewModel.headerTitle)
-                .font(.system(size: 22, weight: .bold))
-                .accessibilityIdentifier("profile.badge_detail.title")
-            Text(viewModel.awardedDateText)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("profile.badge_detail.awarded_at")
+        HStack(alignment: .center, spacing: AppSpacing.base) {
+            ProfileMedalView(isConquered: true, size: 56)
+            VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+                Text(viewModel.headerTitle)
+                    .font(.app(.title1))
+                    .foregroundStyle(Color.App.Text.primary)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("profile.badge_detail.title")
+                Text(viewModel.awardedDateText)
+                    .font(.app(isKid ? .body : .subtitle))
+                    .foregroundStyle(Color.App.Text.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("profile.badge_detail.awarded_at")
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(20)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
     }
+
+    private var sectionTitle: some View {
+        Text(viewModel.sectionTitle)
+            .font(.app(isKid ? .title2 : .title3))
+            .foregroundStyle(Color.App.Text.primary)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("profile.badge_detail.section")
+    }
+
+    private var separator: some View {
+        Rectangle()
+            .fill(Color.App.Border.separator)
+            .frame(height: 1)
+    }
+
+    // MARK: Missions (907:16586 / 907:17212)
 
     private var missionList: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(viewModel.sectionTitle)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("profile.badge_detail.section")
-
-            VStack(spacing: 0) {
-                ForEach(Array(viewModel.missions.enumerated()), id: \.element.id) { index, mission in
-                    if index > 0 { Divider().padding(.leading, 16) }
-                    Button {
-                        viewModel.selectedMission = mission
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(mission.title).font(.body).foregroundStyle(.primary)
-                                Text(viewModel.completedDateText(for: mission))
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary)
+        VStack(spacing: 0) {
+            ForEach(Array(viewModel.missions.enumerated()), id: \.element.id) { index, mission in
+                if index > 0 { separator }
+                Button {
+                    viewModel.selectedMission = mission
+                } label: {
+                    HStack(spacing: AppSpacing.md) {
+                        VStack(alignment: .leading, spacing: AppSpacing.xxs) {
+                            Text(mission.title)
+                                .font(.app(isKid ? ProfileTypography.kidsBody : .body))
+                                .foregroundStyle(Color.App.Text.primary)
+                                .multilineTextAlignment(.leading)
+                            Text(viewModel.completedDateText(for: mission))
+                                .font(.app(isKid ? .subtitle : .note))
+                                .foregroundStyle(Color.App.Text.secondary)
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .frame(minHeight: 56)
-                        .contentShape(Rectangle())
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color.App.Text.secondary.opacity(0.6))
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("profile.badge_detail.mission_row")
+                    .padding(.horizontal, AppSpacing.lg)
+                    .padding(.vertical, isKid ? AppSpacing.base : 10)
+                    .frame(minHeight: isKid ? 56 : 52)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("profile.badge_detail.mission_row")
             }
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
         }
+        .appCard(cornerRadius: AppRadius.pill)
     }
 
+    // MARK: Loading (907:16659)
+
     private var skeleton: some View {
-        VStack(spacing: 0) {
-            ForEach(0 ..< 3, id: \.self) { _ in
-                VStack(alignment: .leading, spacing: 8) {
-                    Capsule().fill(Color(uiColor: .systemGray5)).frame(width: 180, height: 14)
-                    Capsule().fill(Color(uiColor: .systemGray5)).frame(width: 120, height: 12)
+        let placeholder = Color.App.Background.cardHighlight
+        return VStack(spacing: 0) {
+            ForEach(0 ..< 6, id: \.self) { index in
+                if index > 0 { separator }
+                VStack(alignment: .leading, spacing: AppSpacing.sm) {
+                    RoundedRectangle(cornerRadius: 6).fill(placeholder).frame(width: 200, height: 14)
+                    RoundedRectangle(cornerRadius: 6).fill(placeholder).frame(width: 120, height: 10)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
+                .padding(.horizontal, AppSpacing.lg)
+                .padding(.vertical, AppSpacing.base)
             }
         }
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
-        .redacted(reason: .placeholder)
+        .appCard(cornerRadius: AppRadius.pill)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("profile.badge_detail.loading_date")
         .accessibilityIdentifier("profile.badge_detail.loading")
     }
 
-    private var errorCard: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "exclamationmark.circle.fill").font(.title3).foregroundStyle(.red)
-            VStack(alignment: .leading, spacing: 10) {
-                Text("profile.badge_detail.error")
-                Button {
-                    Task { await viewModel.load() }
-                } label: {
-                    Text("profile.common.retry")
-                        .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(.primary)
-                .accessibilityIdentifier("profile.badge_detail.retry")
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(16)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 22))
-    }
-
-    /// Typed stand-in for TEL-021 (Missão), owned by another spec.
+    /// Typed stand-in for TEL-021 (Missão), owned by another spec. Keeps the native bar so "back" returns here.
     private func missionPlaceholder(_ mission: ContributingMission) -> some View {
         ContentUnavailableView {
             Label(mission.title, systemImage: "star")
         } description: {
             Text("destination.contentPending")
         }
+        .background(Color.App.Background.app.ignoresSafeArea())
         .navigationTitle(mission.title)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .accessibilityIdentifier("profile.badge_detail.mission_placeholder")
-    }
-}
-
-extension BadgeTier {
-    var badgeTint: Color {
-        switch self {
-        case .bronze: .brown
-        case .silver: .gray
-        case .gold: .yellow
-        case .diamond: .cyan
-        }
     }
 }

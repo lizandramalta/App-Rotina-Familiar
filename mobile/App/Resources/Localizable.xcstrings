@@ -5484,6 +5484,46 @@
         }
       }
     },
+    "profile.badges.unit" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "missões com participação"
+          }
+        }
+      }
+    },
+    "profile.badges.unit_kids" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "missões com você"
+          }
+        }
+      }
+    },
+    "profile.badges.unit_kids_one" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "missão com você"
+          }
+        }
+      }
+    },
+    "profile.badges.unit_one" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "missão com participação"
+          }
+        }
+      }
+    },
     "profile.common.close" : {
       "localizations" : {
         "pt-BR" : {
@@ -6020,7 +6060,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "PAPEL NA FAMÍLIA"
+            "value" : "Papel na família"
           }
         }
       }

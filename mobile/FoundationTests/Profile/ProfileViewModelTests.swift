@@ -246,6 +246,29 @@ struct ProfileViewModelTests {
         #expect(harness.viewModel.totalText == "1 missão com participação")
     }
 
+    @Test(
+        "TEL-030 high fidelity: the unit line under the large count drops the number (0, 1, N; adult and Kids)",
+        arguments: [
+            (role: MemberRole.member, total: 0, expected: "missões com participação"),
+            (role: MemberRole.member, total: 1, expected: "missão com participação"),
+            (role: MemberRole.administrator, total: 12, expected: "missões com participação"),
+            (role: MemberRole.kid, total: 0, expected: "missões com você"),
+            (role: MemberRole.kid, total: 1, expected: "missão com você"),
+            (role: MemberRole.kid, total: 7, expected: "missões com você"),
+        ]
+    )
+    func totalUnitText(case value: (role: MemberRole, total: Int, expected: String)) async {
+        let harness = Harness(
+            role: value.role,
+            badges: Fixtures.badges(total: value.total, awards: [], next: (.bronze, 5, max(5 - value.total, 0)))
+        )
+        await harness.viewModel.load()
+
+        #expect(harness.viewModel.totalUnitText == value.expected)
+        #expect(harness.viewModel.totalText.hasSuffix(value.expected))
+        #expect(harness.viewModel.totalText.hasPrefix("\(value.total) "))
+    }
+
     // MARK: Selection (UX-04)
 
     @Test("UX-04 tapping a conquered milestone selects it for the detail")
