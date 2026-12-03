@@ -248,6 +248,16 @@ final class ProfileViewModel {
         }
     }
 
+    /// `totalText` without the number, shown under the large count on the total card (Figma 907:16264).
+    var totalUnitText: String {
+        switch (isKid, totalParticipations == 1) {
+        case (false, true): String(localized: "profile.badges.unit_one")
+        case (true, true): String(localized: "profile.badges.unit_kids_one")
+        case (false, false): String(localized: "profile.badges.unit")
+        case (true, false): String(localized: "profile.badges.unit_kids")
+        }
+    }
+
     var nextTierText: String {
         guard let next = badges?.nextTier else {
             return String(localized: "profile.badges.all_conquered")

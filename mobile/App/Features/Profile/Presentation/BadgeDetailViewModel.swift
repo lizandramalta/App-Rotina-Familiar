@@ -53,6 +53,8 @@ final class BadgeDetailViewModel: Identifiable {
 
     var tier: BadgeTier { item.tier }
 
+    var isKid: Bool { role == .kid }
+
     var headerTitle: String {
         String(
             format: String(localized: "profile.badge_detail.title"),
